@@ -1,0 +1,38 @@
+name: ios-ipa
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/ios-ipa.yml
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install JS deps
+        run: npm install --no-audit --no-fund
+      - name: Pod install
+        run: |
+          cd ios
+          (bundle install && bundle exec pod install --repo-update) || pod install --repo-update
+      - name: Build
+        run: |
+          cd ios
+          xcodebuild -workspace MusicFree.xcworkspace -scheme MusicFree \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -50
+      - name: Package ipa
+        run: |
+          mkdir -p out/Payload
+          cp -R ios/build/Build/Products/Release-iphoneos/MusicFree.app out/Payload/
+          cd out && zip -qry MusicFree-unsigned.ipa Payload && ls -lh MusicFree-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MusicFree-ipa
+          path: out/MusicFree-unsigned.ipa
