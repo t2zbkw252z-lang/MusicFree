@@ -28,8 +28,12 @@ jobs:
             build | tail -50
       - name: Package ipa
         run: |
+          echo "== products =="
+          find ios/build -name "*.app" -maxdepth 6 -print
           mkdir -p out/Payload
-          cp -R ios/build/Build/Products/Release-iphoneos/MusicFree.app out/Payload/
+          APP=$(find ios/build -maxdepth 6 -name "*.app" | head -1)
+          echo "APP=$APP"
+          cp -R "$APP" out/Payload/
           cd out && zip -qry MusicFree-unsigned.ipa Payload && ls -lh MusicFree-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
